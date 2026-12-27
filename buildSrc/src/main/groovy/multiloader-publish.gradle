@@ -1,0 +1,215 @@
+import groovy.json.JsonSlurper
+import net.darkhax.curseforgegradle.TaskPublishCurseForge
+
+plugins {
+    id 'com.modrinth.minotaur'
+}
+
+// CurseForge wants the names, Modrinth the ids.
+def loaderNames = ['fabric': 'Fabric', 'neoforge': 'NeoForge']
+def loaderIds = project.name in loaderNames.keySet() ? [project.name] : ['fabric', 'neoforge']
+def loaderName = loaderIds.collect { loaderNames[it] }.join(' and ')
+def isAddon = project.path.startsWith(':addons:')
+def modName = mod_name
+def mcVersion = minecraft_version.toString()
+def javaVersion = java_version.toString()
+def modVersion = project.version.toString()
+def curseProjectId = findProperty('curseforge_project_id')
+def modrinthProjectId = findProperty('modrinth_project_id')
+def secretFilePath = findProperty('secretFile')
+def debugPublish = project.hasProperty('publishDebug')
+
+def modrinthConfigured = modrinthProjectId?.toString()?.trim()
+
+// Listed as optional dependencies: [CurseForge slug, Modrinth slug], null where a site doesn't have the mod.
+// A wrong slug fails the upload. On Modrinth, 'linear' is somebody else's mod.
+def supportedMods = [
+        common  : [
+                ['accessories', 'accessories'],
+                ['chipped', 'chipped'],
+                ['rechiseled', 'rechiseled'],
+                ['chisel-reborn', 'chisel-reborn'],
+                ['linear', 'linear-tschipp'],
+                ['effortless-building', 'effortless-building'],
+                ['cloth-config', 'cloth-config'],
+                ['jei', 'jei'],
+                ['emi', 'emi'],
+                ['roughly-enough-items', 'rei']
+        ],
+        fabric  : [
+                ['trinkets', 'trinkets'],
+                ['chisels-bits-for-fabric', null],
+                ['modmenu', 'modmenu']
+        ],
+        neoforge: [
+                ['curios', 'curios'],
+                ['chisels-bits', null],
+                ['littletiles', 'littletiles'],
+                ['building-gadgets', null],
+                ['not-enough-wands', 'not-enough-wands']
+        ]
+]
+def optionalMods = isAddon ? [] : supportedMods.common + supportedMods[project.name]
+
+// Only a name, because Loom adds remapJar after this runs. Fabric's plain jar is the dev one and must not ship.
+def jarTaskName = (project.name == 'fabric') ? 'remapJar' : 'jar'
+
+// Jenkins sets this on tag builds only. A tag releases one mod: v2.0.0 the bag, furnace-v1.0.0 the Furnace add-on.
+def tagName = System.getenv('TAG_NAME')
+def tagPrefix = release_tag_prefix
+def isOwnTag = !tagName || tagName.startsWith(tagPrefix)
+
+def releaseChannel = {
+    def tag = tagName ?: ''
+    if (tag.contains('-alpha')) return 'alpha'
+    if (tag.contains('-beta')) return 'beta'
+    return 'release'
+}()
+
+// The secret file is JSON, from the Jenkins credential 'mod_build_secrets'.
+def secretToken = { String name ->
+    def secrets = secretFilePath ? new JsonSlurper().parse(file(secretFilePath)) as Map : [:]
+    if (!secrets[name]) {
+        throw new GradleException("'${name}' is missing. It has to be in the JSON file passed as -PsecretFile.")
+    }
+    return secrets[name].toString()
+}
+
+def extractChangelog = {
+    def changelogFile = [file('CHANGELOG.md'), file('../CHANGELOG.md')].find { it.exists() }
+    if (!changelogFile) {
+        throw new GradleException("No CHANGELOG.md for ${project.path}.")
+    }
+
+    def heading = "## [${modVersion}]"
+    def section = []
+    def inSection = false
+
+    for (String line : changelogFile.readLines()) {
+        if (line.startsWith('## ')) {
+            if (inSection) break
+            inSection = line.startsWith(heading)
+            continue
+        }
+        if (inSection) {
+            section << line
+        }
+    }
+
+    if (!inSection) {
+        throw new GradleException("${changelogFile} has no '${heading}' section. Add one before " +
+                "releasing ${modVersion}.")
+    }
+
+    def text = section.join('\n').trim()
+    if (text.isEmpty()) {
+        throw new GradleException("The '${heading}' section in ${changelogFile} is empty.")
+    }
+    return text
+}
+
+def checkReleaseVersion = tasks.register('checkReleaseVersion') {
+    group = 'publishing'
+    description = 'Verifies the git tag, project IDs and changelog before publishing.'
+    onlyIf { isOwnTag }
+
+    doLast {
+        if (tagName) {
+            def tagVersion = tagName.substring(tagPrefix.length()).split('-')[0]
+            if (tagVersion != modVersion) {
+                throw new GradleException("Tag ${tagName} does not match the project version " +
+                        "${modVersion}. Bump 'version' in gradle.properties or retag.")
+            }
+        } else if (!debugPublish) {
+            throw new GradleException('TAG_NAME is not set. Publishing only runs on tag builds; ' +
+                    'use -PpublishDebug for a local dry run.')
+        }
+
+        if (!curseProjectId) {
+            throw new GradleException("'curseforge_project_id' of ${modName} is not set in its gradle.properties.")
+        }
+
+        extractChangelog()
+        logger.lifecycle("Publishing ${modName} ${modVersion} for ${loaderName} ${mcVersion} " +
+                "as '${releaseChannel}'${debugPublish ? ' (debug, no upload)' : ''}")
+        if (!modrinthConfigured) {
+            logger.lifecycle("Skipping Modrinth: 'modrinth_project_id' is not set in " +
+                    "gradle.properties. CurseForge is unaffected.")
+        }
+    }
+}
+
+tasks.register('publishCurseForge', TaskPublishCurseForge) {
+    group = 'publishing'
+    description = "Uploads the ${loaderName} jar to CurseForge."
+    dependsOn checkReleaseVersion, jarTaskName
+    onlyIf { isOwnTag }
+
+    debugMode = debugPublish
+    disableVersionDetection()
+
+    // In doFirst because the jar task may not exist earlier.
+    doFirst {
+        apiToken = secretToken('curseforge_api_token')
+
+        def jarTask = tasks.getByName(jarTaskName)
+        def uploaded = upload(curseProjectId, jarTask)
+        uploaded.displayName = jarTask.archiveFile.get().asFile.name.replaceFirst(/\.jar$/, '')
+        uploaded.releaseType = releaseChannel
+        uploaded.changelogType = 'markdown'
+        uploaded.changelog = extractChangelog()
+        uploaded.addGameVersion(mcVersion)
+        loaderIds.each { uploaded.addModLoader(loaderNames[it]) }
+        uploaded.addJavaVersion("Java ${javaVersion}")
+        // With version detection off, CurseForge rejects the upload without this (error 1021).
+        uploaded.addEnvironment('Client', 'Server')
+        if (project.name == 'fabric') {
+            uploaded.addRequirement('fabric-api')
+        }
+        if (isAddon) {
+            uploaded.addRequirement('builders-bag')
+            (findProperty('curseforge_required_mods') ?: '').tokenize(',').each { uploaded.addRequirement(it) }
+        }
+        optionalMods.each { uploaded.addOptional(it[0]) }
+    }
+}
+
+modrinth {
+    token.set(providers.provider { secretToken('modrinth_api_token') })
+    // Gradle needs a value, even though onlyIf skips the task when it's empty.
+    projectId.set(modrinthConfigured ?: '')
+    // The same for every loader, which Modrinth allows.
+    versionNumber.set(modVersion)
+    versionName.set("${modName} ${modVersion} - ${loaderName} ${mcVersion}".toString())
+    versionType.set(releaseChannel)
+    uploadFile.set(providers.provider { tasks.getByName(jarTaskName) })
+    gameVersions.set([mcVersion])
+    loaders.set(loaderIds)
+    detectLoaders.set(false)
+    changelog.set(providers.provider { extractChangelog() })
+    debugMode.set(debugPublish)
+    // Minotaur can't tell which task a lazy uploadFile comes from.
+    autoAddDependsOn.set(false)
+
+    // Not in a dependencies {} block, which would be Project.dependencies here.
+    if (project.name == 'fabric') {
+        required.project('fabric-api')
+    }
+    if (isAddon) {
+        required.project('builders-bag')
+    }
+    optionalMods.findAll { it[1] }.each { optional.project(it[1]) }
+}
+
+tasks.named('modrinth') {
+    dependsOn checkReleaseVersion, jarTaskName
+    // Uploads can't be undone, so CurseForge goes first: it's the stricter one.
+    mustRunAfter 'publishCurseForge'
+    onlyIf { isOwnTag && modrinthConfigured }
+}
+
+tasks.register('publishMod') {
+    group = 'publishing'
+    description = "Publishes the ${loaderName} jar to CurseForge and Modrinth."
+    dependsOn 'publishCurseForge', 'modrinth'
+}

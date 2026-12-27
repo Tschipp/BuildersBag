@@ -1,0 +1,23 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "tschipp.buildersbag.mixin",
+  "plugin": "tschipp.buildersbag.mixin.CompatMixinPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "compat.BitInventoryManagerMixin",
+    "compat.EffortlessInventoryHelperMixin",
+    "compat.EffortlessItemUsageMixin",
+    "compat.EffortlessPacketHandlerMixin",
+    "compat.EffortlessRandomizerMixin",
+    "compat.EffortlessUndoMixin"
+  ],
+  "client": [
+    "compat.EffortlessBuildPipelineClientMixin",
+    "compat.EffortlessBuildPipelineMixin",
+    "compat.EffortlessPreviewMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

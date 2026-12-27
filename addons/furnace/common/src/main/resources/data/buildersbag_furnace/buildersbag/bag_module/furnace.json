@@ -1,0 +1,7 @@
+{
+  "type": "buildersbag_furnace:furnace",
+  "icon": "minecraft:furnace",
+  "priority": "lowest",
+  "recipe_type": "minecraft:smelting",
+  "fuel_consumption": 400
+}

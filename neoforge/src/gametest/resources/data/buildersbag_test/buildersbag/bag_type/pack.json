@@ -1,0 +1,10 @@
+{
+  "model": "buildersbag:bag/tier_1",
+  "modules": [
+    "buildersbag_test:supplier",
+    "buildersbag_test:random",
+    "buildersbag_test:sponges"
+  ],
+  "name": "Bag of a datapack",
+  "size": 9
+}

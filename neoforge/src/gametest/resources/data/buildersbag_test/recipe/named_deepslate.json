@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "k": {
+      "item": "minecraft:dried_kelp_block"
+    }
+  },
+  "pattern": [
+    "kk"
+  ],
+  "result": {
+    "components": {
+      "minecraft:custom_name": "\"Kelp Rock\""
+    },
+    "count": 1,
+    "id": "minecraft:reinforced_deepslate"
+  }
+}

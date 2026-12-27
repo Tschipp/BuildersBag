@@ -1,0 +1,5 @@
+{
+  "module.buildersbag_furnace.furnace": "Furnace",
+  "buildersbag_furnace.fuel": "Can smelt %s more",
+  "buildersbag_furnace.no_fuel": "Out of fuel"
+}

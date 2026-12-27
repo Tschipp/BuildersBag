@@ -1,0 +1,6 @@
+{
+  "type": "buildersbag:material_expansion",
+  "tool": {
+    "items": "buildersbag_test:backpack"
+  }
+}

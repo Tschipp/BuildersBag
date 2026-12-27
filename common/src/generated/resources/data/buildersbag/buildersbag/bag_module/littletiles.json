@@ -1,0 +1,5 @@
+{
+  "type": "buildersbag:littletiles",
+  "icon": "littletiles:chisel",
+  "requires_mod": "littletiles"
+}

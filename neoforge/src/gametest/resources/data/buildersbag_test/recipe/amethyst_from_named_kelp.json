@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "type": "neoforge:components",
+      "items": "minecraft:dried_kelp_block",
+      "components": {
+        "minecraft:custom_name": "\"Keepsake\""
+      }
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "minecraft:budding_amethyst"
+  }
+}

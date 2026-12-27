@@ -1,0 +1,29 @@
+{
+  "type": "buildersbag:bag_upgrade",
+  "from": "buildersbag:tier_four",
+  "key": {
+    "b": {
+      "item": "buildersbag:bag"
+    },
+    "c": {
+      "tag": "c:chests/ender"
+    },
+    "d": {
+      "tag": "c:storage_blocks/diamond"
+    },
+    "l": {
+      "tag": "c:leathers"
+    },
+    "s": {
+      "item": "minecraft:hopper"
+    },
+    "w": {
+      "item": "minecraft:dispenser"
+    }
+  },
+  "pattern": [
+    " d ",
+    "lbl",
+    "scw"
+  ]
+}

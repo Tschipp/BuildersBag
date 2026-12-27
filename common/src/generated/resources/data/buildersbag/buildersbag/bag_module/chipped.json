@@ -1,0 +1,6 @@
+{
+  "type": "buildersbag:equivalence_group",
+  "icon": "chipped:botanist_workbench",
+  "recipe_type": "chipped:workbench",
+  "requires_mod": "chipped"
+}

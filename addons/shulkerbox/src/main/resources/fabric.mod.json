@@ -1,0 +1,16 @@
+{
+    "schemaVersion": 1,
+    "id": "${mod_id}",
+    "version": "${version}",
+    "name": "${mod_name}",
+    "description": "${description}",
+    "authors": [
+        "${mod_author}"
+    ],
+    "license": "${license}",
+    "environment": "*",
+    "depends": {
+        "buildersbag": "${fabric_base_version_range}",
+        "minecraft": "${fabric_minecraft_version_range}"
+    }
+}

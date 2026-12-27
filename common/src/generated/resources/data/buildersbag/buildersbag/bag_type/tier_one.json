@@ -1,0 +1,10 @@
+{
+  "model": "buildersbag:bag/tier_1",
+  "modules": "#buildersbag:tier_one",
+  "name": {
+    "translate": "bag.buildersbag.tier_one"
+  },
+  "size": 9,
+  "sort_order": 1,
+  "upgrades_to": "buildersbag:tier_two"
+}

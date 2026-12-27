@@ -1,0 +1,7 @@
+{
+  "type": "buildersbag_test:pouch",
+  "tool": {
+    "items": "minecraft:leather_chestplate",
+    "damages": 1
+  }
+}

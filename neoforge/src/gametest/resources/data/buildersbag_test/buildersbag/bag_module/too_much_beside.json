@@ -1,0 +1,5 @@
+{
+  "type": "buildersbag_test:panel",
+  "slots": ["a"],
+  "room_beside": 9
+}

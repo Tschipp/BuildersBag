@@ -1,0 +1,77 @@
+plugins {
+    id 'multiloader-common'
+    id 'net.neoforged.moddev'
+}
+
+// Written by :neoforge's data run.
+sourceSets.main.resources.srcDir 'src/generated/resources'
+
+neoForge {
+    neoFormVersion = neo_form_version
+    def at = file('src/main/resources/META-INF/accesstransformer.cfg')
+    if (at.exists()) {
+        accessTransformers.from(at.absolutePath)
+    }
+    parchment {
+        minecraftVersion = parchment_minecraft
+        mappingsVersion = parchment_version
+    }
+}
+
+dependencies {
+    compileOnly group: 'org.spongepowered', name: 'mixin', version: '0.8.5'
+    // Both loaders bring MixinExtras and ASM.
+    compileOnly group: 'io.github.llamalad7', name: 'mixinextras-common', version: '0.3.5'
+    annotationProcessor group: 'io.github.llamalad7', name: 'mixinextras-common', version: '0.3.5'
+    compileOnly group: 'org.ow2.asm', name: 'asm-tree', version: '9.7.1'
+
+    // Soft dependencies. Where a mod has no common jar, its NeoForge one works too: both are Mojang-mapped.
+    compileOnly "me.shedaniel.cloth:cloth-config-neoforge:${cloth_config_version}"
+
+    compileOnly("io.wispforest:accessories-neoforge:${accessories_version}") { transitive = false }
+
+    compileOnly "mezz.jei:jei-1.21.1-common-api:${jei_version}"
+    compileOnly "dev.emi:emi-xplat-mojmap:${emi_version}:api"
+    compileOnly("me.shedaniel:RoughlyEnoughItems-api-neoforge:${rei_version}") { transitive = false }
+
+    compileOnly "maven.modrinth:rechiseled:${rechiseled_neoforge_version}"
+    compileOnly "maven.modrinth:chisel-reborn:${chisel_reborn_neoforge_version}"
+    // Chipped's recipe class implements one of Resourceful Lib's interfaces.
+    compileOnly("earth.terrarium.chipped:chipped-neoforge-1.21.1:${chipped_version}") { transitive = false }
+    compileOnly("com.teamresourceful.resourcefullib:resourcefullib-neoforge-1.21:${resourcefullib_version}") { transitive = false }
+
+    compileOnly "tschipp.linear:linear-common-1.21.1:${linear_version}"
+
+    compileOnly("mod.chiselsandbits:api:${chisels_and_bits_version}") { transitive = false }
+}
+
+configurations {
+    commonJava {
+        canBeResolved = false
+        canBeConsumed = true
+    }
+    commonResources {
+        canBeResolved = false
+        canBeConsumed = true
+    }
+}
+
+artifacts {
+    sourceSets.main.java.srcDirs.each { commonJava it }
+    sourceSets.main.resources.srcDirs.each { commonResources it }
+}
+
+dependencies {
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    testLogging { events 'passed', 'failed', 'skipped' }
+}
+
+// ModDevGradle adds Minecraft to the main source set only.
+sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
+sourceSets.test.runtimeClasspath += sourceSets.main.compileClasspath

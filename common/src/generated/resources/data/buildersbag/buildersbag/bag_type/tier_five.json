@@ -1,0 +1,9 @@
+{
+  "model": "buildersbag:bag/tier_5",
+  "modules": "#buildersbag:tier_five",
+  "name": {
+    "translate": "bag.buildersbag.tier_five"
+  },
+  "size": 36,
+  "sort_order": 5
+}

@@ -1,0 +1,28 @@
+plugins {
+    id 'multiloader-common'
+    id 'net.neoforged.moddev'
+}
+
+neoForge {
+    neoFormVersion = neo_form_version
+    parchment {
+        minecraftVersion = parchment_minecraft
+        mappingsVersion = parchment_version
+    }
+}
+
+dependencies {
+    compileOnly(project(':common')) {
+        capabilities { requireCapability 'tschipp.buildersbag:buildersbag' }
+    }
+}
+
+configurations {
+    commonJava { canBeResolved = false }
+    commonResources { canBeResolved = false }
+}
+
+artifacts {
+    commonJava file('src/main/java')
+    commonResources file('src/main/resources')
+}

@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "type": "neoforge:compound",
+      "children": [
+        {
+          "type": "neoforge:components",
+          "items": "minecraft:dried_kelp_block",
+          "components": {
+            "minecraft:custom_name": "\"Keepsake\""
+          }
+        },
+        {
+          "item": "minecraft:sea_lantern"
+        }
+      ]
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "minecraft:bedrock"
+  }
+}

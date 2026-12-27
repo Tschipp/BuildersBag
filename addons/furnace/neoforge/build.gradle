@@ -1,0 +1,18 @@
+plugins {
+    id 'multiloader-loader'
+    id 'net.neoforged.moddev'
+}
+
+neoForge {
+    version = neoforge_version
+    parchment {
+        minecraftVersion = parchment_minecraft
+        mappingsVersion = parchment_version
+    }
+}
+
+dependencies {
+    compileOnly(project(':neoforge')) {
+        capabilities { requireCapability 'tschipp.buildersbag:buildersbag' }
+    }
+}

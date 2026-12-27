@@ -1,0 +1,222 @@
+plugins {
+    id 'multiloader-loader'
+    id 'net.neoforged.moddev'
+}
+
+// Not inside neoForge {}: project(String) is DependencyHandler's there and returns a dependency.
+def commonProject = rootProject.project(':common')
+def generatedResources = commonProject.file('src/generated/resources')
+def commonResourcesDir = commonProject.file('src/main/resources')
+
+evaluationDependsOn(':addons:furnace:neoforge')
+evaluationDependsOn(':addons:projecte:neoforge')
+evaluationDependsOn(':addons:shulkerbox')
+def addons = [
+        buildersbag_furnace   : project(':addons:furnace:neoforge'),
+        buildersbag_projecte  : project(':addons:projecte:neoforge'),
+        buildersbag_shulkerbox: project(':addons:shulkerbox')
+]
+
+sourceSets {
+    gametest
+    datagen
+}
+
+neoForge {
+    version = neoforge_version
+    def at = new File(commonResourcesDir, 'META-INF/accesstransformer.cfg')
+    if (at.exists()) {
+        accessTransformers.from(at.absolutePath)
+    }
+    parchment {
+        minecraftVersion = parchment_minecraft
+        mappingsVersion = parchment_version
+    }
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+        // Both are still the one mod: FML goes by the mods.toml, not by these names.
+        gametest {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.gametest
+        }
+        datagen {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.datagen
+        }
+    }
+    addons.each { id, addon -> mods.register(id) { sourceSet addon.sourceSets.main } }
+    def addonMods = addons.keySet().collect { mods.named(it).get() }
+    runs {
+        configureEach {
+            loadedMods = [mods.named(mod_id).get()] + (dev_addons.toBoolean() ? addonMods : [])
+            systemProperty('neoforge.enabledGameTestNamespaces', mod_id)
+            ideName = "NeoForge ${it.name.capitalize()} (${project.path})"
+        }
+        client {
+            client()
+        }
+        server {
+            server()
+        }
+        gameTestServer {
+            type = 'gameTestServer'
+            sourceSet = sourceSets.gametest
+            loadedMods = [mods.named('gametest').get()] + addonMods
+        }
+        data {
+            data()
+            sourceSet = sourceSets.datagen
+            loadedMods = [mods.named('datagen').get()]
+            // Away from run/mods: JEI needs a client and would crash this.
+            gameDirectory.set(project.file('runs/data'))
+            programArguments.addAll(
+                    '--mod', mod_id,
+                    '--all',
+                    '--output', generatedResources.absolutePath,
+                    '--existing', commonResourcesDir.absolutePath
+            )
+        }
+    }
+}
+
+dependencies {
+    gametestCompileOnly addons.buildersbag_furnace.sourceSets.main.output
+    gametestCompileOnly addons.buildersbag_projecte.sourceSets.main.output
+}
+
+[sourceSets.gametest, sourceSets.datagen].each { extra ->
+    neoForge.addModdingDependenciesTo(extra)
+    extra.compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+    extra.runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+}
+
+// Mods for the dev runs. Not additionalRuntimeClasspath, which is for libraries: on 1.21.1, FML ignores mod jars
+// there and only finds them in the mods folder.
+configurations {
+    devMods
+}
+
+def devModsDir = neoForge.runs.named('gameTestServer').flatMap { it.gameDirectory }.map { it.dir('mods') }
+
+// Leaves out plain libraries. Chipped brings some, and its Netty would get in front of the game's own.
+def isModJar = { File file ->
+    if (!file.name.endsWith('.jar')) return false
+
+    def isMod = false
+    new java.util.zip.ZipFile(file).withCloseable { zip ->
+        if (zip.getEntry('META-INF/neoforge.mods.toml') != null) {
+            isMod = true
+        } else {
+            // GAMELIBRARY and LANGPROVIDER jars have no mods.toml, only this attribute.
+            def manifest = zip.getEntry('META-INF/MANIFEST.MF')
+            if (manifest != null) {
+                zip.getInputStream(manifest).withCloseable { stream ->
+                    isMod = new java.util.jar.Manifest(stream).mainAttributes.getValue('FMLModType') != null
+                }
+            }
+        }
+    }
+    return isMod
+}
+
+// Not Sync, so mods added by hand stay. So does the old jar after a version bump: delete it when NeoForge
+// reports a duplicate mod.
+tasks.register('copyDevMods', Copy) {
+    description = 'Puts the dev-only mods where FML will find them.'
+    from { configurations.devMods.files.findAll(isModJar) }
+    into devModsDir
+    rename(/^neoforge-(.+)$/, 'chiselsandbits-neoforge-$1')
+    // Removes the previous choice of dev_recipe_viewer and dev_worn_slot_mod, and the libraries it brought.
+    doFirst {
+        project.delete(project.fileTree(devModsDir.get().asFile) {
+            include 'jei-*', 'emi-*', 'RoughlyEnoughItems-*', 'architectury-*'
+            include 'accessories-*', 'owo-lib-*', 'fabric-api-base-*', 'curios-*'
+        })
+    }
+}
+
+def recipeViewers = [
+        jei: "mezz.jei:jei-1.21.1-neoforge:${jei_version}",
+        emi: "dev.emi:emi-neoforge:${emi_version}",
+        rei: "me.shedaniel:RoughlyEnoughItems-neoforge:${rei_version}"
+]
+if (dev_recipe_viewer != 'none' && !recipeViewers.containsKey(dev_recipe_viewer)) {
+    throw new GradleException("dev_recipe_viewer must be one of ${recipeViewers.keySet() + 'none'}, not '${dev_recipe_viewer}'")
+}
+
+// Trinkets is Fabric-only, so here it's the same as none.
+def wornSlotMods = [
+        accessories: "io.wispforest:accessories-neoforge:${accessories_version}",
+        curios     : "top.theillusivec4.curios:curios-neoforge:${curios_version}"
+]
+if (!(dev_worn_slot_mod in ['accessories', 'curios', 'trinkets', 'none'])) {
+    throw new GradleException("dev_worn_slot_mod must be one of accessories, curios, trinkets or none, not '${dev_worn_slot_mod}'")
+}
+
+tasks.matching { it.name in ['runClient', 'runServer', 'runGameTestServer'] }.configureEach {
+    dependsOn 'copyDevMods'
+}
+
+dependencies {
+    // Soft dependencies. The common sources are compiled again here, so this needs the same APIs as :common.
+    // Mods that are only gametestCompileOnly have mixins, which name their classes as strings.
+    compileOnly "me.shedaniel.cloth:cloth-config-neoforge:${cloth_config_version}"
+    devMods "me.shedaniel.cloth:cloth-config-neoforge:${cloth_config_version}"
+
+    compileOnly("io.wispforest:accessories-neoforge:${accessories_version}") { transitive = false }
+    compileOnly("top.theillusivec4.curios:curios-neoforge:${curios_version}") { transitive = false }
+    if (wornSlotMods.containsKey(dev_worn_slot_mod)) {
+        devMods wornSlotMods[dev_worn_slot_mod]
+    }
+
+    compileOnly("earth.terrarium.chipped:chipped-neoforge-1.21.1:${chipped_version}") { transitive = false }
+    compileOnly("com.teamresourceful.resourcefullib:resourcefullib-neoforge-1.21:${resourcefullib_version}") { transitive = false }
+    devMods "earth.terrarium.chipped:chipped-neoforge-1.21.1:${chipped_version}"
+
+    compileOnly "mezz.jei:jei-1.21.1-common-api:${jei_version}"
+    compileOnly "dev.emi:emi-xplat-mojmap:${emi_version}:api"
+    compileOnly("me.shedaniel:RoughlyEnoughItems-api-neoforge:${rei_version}") { transitive = false }
+    if (recipeViewers.containsKey(dev_recipe_viewer)) {
+        devMods recipeViewers[dev_recipe_viewer]
+    }
+
+    // Modrinth's maven has no dependency metadata, so the libraries are listed by hand, each after its mod.
+    compileOnly "maven.modrinth:rechiseled:${rechiseled_neoforge_version}"
+    compileOnly "maven.modrinth:chisel-reborn:${chisel_reborn_neoforge_version}"
+    devMods "maven.modrinth:rechiseled:${rechiseled_neoforge_version}"
+    devMods "maven.modrinth:supermartijn642s-core-lib:${core_lib_neoforge_version}"
+    devMods "maven.modrinth:supermartijn642s-config-lib:${config_lib_neoforge_version}"
+    devMods "maven.modrinth:fusion-connected-textures:${fusion_neoforge_version}"
+    devMods "maven.modrinth:chisel-reborn:${chisel_reborn_neoforge_version}"
+    devMods "maven.modrinth:architectury-api:${architectury_version}+neoforge"
+    devMods "maven.modrinth:cryonicconfig:${cryonic_config_neoforge_version}"
+
+    gametestCompileOnly "curse.maven:building-gadgets-298187:${building_gadgets_file_id}"
+    devMods "curse.maven:building-gadgets-298187:${building_gadgets_file_id}"
+
+    // The add-on needs it to load.
+    gametestCompileOnly "curse.maven:projecte-226410:${projecte_file_id}"
+    devMods "curse.maven:projecte-226410:${projecte_file_id}"
+
+    compileOnly "tschipp.linear:linear-common-1.21.1:${linear_version}"
+    devMods "tschipp.linear:linear-neoforge-1.21.1:${linear_version}"
+
+    // LittleTiles' interfaces use CreativeCore's collections.
+    compileOnly "maven.modrinth:littletiles:${littletiles_version}"
+    compileOnly "maven.modrinth:creativecore:${creativecore_neoforge_version}"
+    devMods "maven.modrinth:littletiles:${littletiles_version}"
+    devMods "maven.modrinth:creativecore:${creativecore_neoforge_version}"
+
+    // Its jar bundles its libraries.
+    compileOnly("mod.chiselsandbits:api:${chisels_and_bits_version}") { transitive = false }
+    devMods("mod.chiselsandbits:neoforge:${chisels_and_bits_version}") { transitive = false }
+
+    gametestCompileOnly "maven.modrinth:not-enough-wands:${not_enough_wands_version}"
+    devMods "maven.modrinth:not-enough-wands:${not_enough_wands_version}"
+    devMods "maven.modrinth:mcjtylib:${mcjtylib_version}"
+
+    gametestCompileOnly "maven.modrinth:effortless-building:${effortless_building_version}"
+    devMods "maven.modrinth:effortless-building:${effortless_building_version}"
+}

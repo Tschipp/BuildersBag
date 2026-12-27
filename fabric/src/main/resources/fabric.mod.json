@@ -1,0 +1,63 @@
+{
+    "schemaVersion": 1,
+    "id": "${mod_id}",
+    "version": "${version}",
+    "name": "${mod_name}",
+    "description": "${description}",
+    "authors": [
+        "${mod_author}"
+    ],
+    "contact": {
+        "homepage": "https://www.curseforge.com/minecraft/mc-mods/builders-bag",
+        "sources": "https://github.com/Tschipp/BuildersBag",
+        "issues": "https://github.com/Tschipp/BuildersBag/issues"
+    },
+    "license": "${license}",
+    "icon": "${mod_id}.png",
+    "environment": "*",
+    "accessWidener": "${mod_id}.accesswidener",
+    "mixins": [
+        "${mod_id}.mixins.json",
+        "${mod_id}.fabric.mixins.json"
+    ],
+    "entrypoints": {
+        "main": [
+            "tschipp.buildersbag.BuildersBagFabric"
+        ],
+        "client": [
+            "tschipp.buildersbag.BuildersBagFabricClient"
+        ],
+        "modmenu": [
+            "tschipp.buildersbag.compat.ModMenuCompat"
+        ],
+        "jei_mod_plugin": [
+            "tschipp.buildersbag.compat.jei.BagJeiPlugin"
+        ],
+        "emi": [
+            "tschipp.buildersbag.compat.emi.BagEmiPlugin"
+        ],
+        "rei_common": [
+            "tschipp.buildersbag.compat.rei.BagReiPlugin"
+        ]
+    },
+    "suggests": {
+        "accessories": "*",
+        "chipped": "*",
+        "chisel": "*",
+        "chiselsandbits": "*",
+        "cloth-config": "*",
+        "effortlessbuilding": "*",
+        "rechiseled": "*",
+        "trinkets": "*",
+        "emi": "*",
+        "jei": "*",
+        "linear": "*",
+        "roughlyenoughitems": "*"
+    },
+    "depends": {
+        "fabricloader": ">=${fabric_loader_version}",
+        "fabric-api": "*",
+        "minecraft": "${fabric_minecraft_version_range}",
+        "java": ">=${java_version}"
+    }
+}

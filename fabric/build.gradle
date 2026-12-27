@@ -1,0 +1,112 @@
+plugins {
+    id 'multiloader-loader'
+    id 'fabric-loom'
+}
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings loom.layered {
+        officialMojangMappings()
+        parchment("org.parchmentmc.data:parchment-${parchment_minecraft}:${parchment_version}@zip")
+    }
+    modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
+}
+
+loom {
+    def aw = project(':common').file("src/main/resources/${mod_id}.accesswidener")
+    if (aw.exists()) {
+        accessWidenerPath.set(aw)
+    }
+    mixin {
+        defaultRefmapName.set("${mod_id}.refmap.json")
+    }
+    runs {
+        client {
+            client()
+            setConfigName('Fabric Client')
+            ideConfigGenerated(true)
+            runDir('runs/client')
+        }
+        server {
+            server()
+            setConfigName('Fabric Server')
+            ideConfigGenerated(true)
+            runDir('runs/server')
+        }
+    }
+}
+
+def recipeViewers = [
+        jei: "mezz.jei:jei-1.21.1-fabric:${jei_version}",
+        emi: "dev.emi:emi-fabric:${emi_version}",
+        rei: "me.shedaniel:RoughlyEnoughItems-fabric:${rei_version}"
+]
+if (dev_recipe_viewer != 'none' && !recipeViewers.containsKey(dev_recipe_viewer)) {
+    throw new GradleException("dev_recipe_viewer must be one of ${recipeViewers.keySet() + 'none'}, not '${dev_recipe_viewer}'")
+}
+
+// Curios is NeoForge-only, so here it's the same as none.
+if (!(dev_worn_slot_mod in ['accessories', 'curios', 'trinkets', 'none'])) {
+    throw new GradleException("dev_worn_slot_mod must be one of accessories, curios, trinkets or none, not '${dev_worn_slot_mod}'")
+}
+
+if (dev_addons.toBoolean()) dependencies {
+    localRuntime project(path: ':addons:furnace:fabric', configuration: 'namedElements')
+    localRuntime(project(':addons:shulkerbox')) {
+        capabilities { requireCapability 'tschipp.buildersbag.shulkerbox:buildersbag_shulkerbox' }
+    }
+}
+
+dependencies {
+    // Soft dependencies. The common sources are compiled again here, so this needs the same APIs as :common.
+    // Plain compileOnly is for Mojang-mapped jars: remapJar renames what the code uses from them.
+    modApi("me.shedaniel.cloth:cloth-config-fabric:${cloth_config_version}") {
+        exclude(group: 'net.fabricmc.fabric-api')
+    }
+    modApi "com.terraformersmc:modmenu:${modmenu_version}"
+
+    modCompileOnly "io.wispforest:accessories-fabric:${accessories_version}"
+    modCompileOnly "maven.modrinth:trinkets:${trinkets_version}"
+    modCompileOnly "org.ladysnake.cardinal-components-api:cardinal-components-base:${cardinal_components_version}"
+    modCompileOnly "org.ladysnake.cardinal-components-api:cardinal-components-entity:${cardinal_components_version}"
+    if (dev_worn_slot_mod == 'accessories') {
+        modLocalRuntime "io.wispforest:accessories-fabric:${accessories_version}"
+    } else if (dev_worn_slot_mod == 'trinkets') {
+        modLocalRuntime "maven.modrinth:trinkets:${trinkets_version}"
+        // Nested in Trinkets' jar, and Loom's dev runs don't load nested mods.
+        modLocalRuntime "org.ladysnake.cardinal-components-api:cardinal-components-base:${cardinal_components_version}"
+        modLocalRuntime "org.ladysnake.cardinal-components-api:cardinal-components-entity:${cardinal_components_version}"
+    }
+
+    compileOnly("earth.terrarium.chipped:chipped-neoforge-1.21.1:${chipped_version}") { transitive = false }
+    compileOnly("com.teamresourceful.resourcefullib:resourcefullib-neoforge-1.21:${resourcefullib_version}") { transitive = false }
+    modLocalRuntime "earth.terrarium.chipped:chipped-fabric-1.21.1:${chipped_version}"
+
+    modCompileOnly "mezz.jei:jei-1.21.1-fabric-api:${jei_version}"
+    modCompileOnly "dev.emi:emi-fabric:${emi_version}:api"
+    modCompileOnly("me.shedaniel:RoughlyEnoughItems-api-fabric:${rei_version}") { transitive = false }
+    if (recipeViewers.containsKey(dev_recipe_viewer)) {
+        modLocalRuntime(recipeViewers[dev_recipe_viewer]) {
+            exclude(group: 'net.fabricmc.fabric-api')
+        }
+    }
+    // Nested in JEI's jar, like Cardinal Components in Trinkets'.
+    if (dev_recipe_viewer == 'jei') {
+        modLocalRuntime "net.mezzdev.config:mezz_config-${minecraft_version}-fabric:${mezz_config_version}"
+    }
+
+    // Modrinth's maven has no dependency metadata, so Chisel Reborn's libraries are listed by hand.
+    modCompileOnly "maven.modrinth:chisel-reborn:${chisel_reborn_fabric_version}"
+    modLocalRuntime "maven.modrinth:chisel-reborn:${chisel_reborn_fabric_version}"
+    modLocalRuntime "maven.modrinth:architectury-api:${architectury_version}+fabric"
+    modLocalRuntime "maven.modrinth:cryonicconfig:${cryonic_config_fabric_version}"
+
+    // Not in the dev runs: its Fabric jar was built with a newer Loom, and this one refuses to process it.
+    compileOnly "maven.modrinth:rechiseled:${rechiseled_neoforge_version}"
+
+    compileOnly "tschipp.linear:linear-common-1.21.1:${linear_version}"
+    modLocalRuntime "tschipp.linear:linear-fabric-1.21.1:${linear_version}"
+
+    // Not in the dev runs: its libraries are nested in its jar.
+    compileOnly("mod.chiselsandbits:api:${chisels_and_bits_version}") { transitive = false }
+}

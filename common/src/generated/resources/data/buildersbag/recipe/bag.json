@@ -1,0 +1,35 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "c": {
+      "tag": "c:chests/wooden"
+    },
+    "l": {
+      "tag": "c:leathers"
+    },
+    "s": [
+      {
+        "tag": "c:stones"
+      },
+      {
+        "tag": "minecraft:stone_crafting_materials"
+      }
+    ],
+    "w": {
+      "tag": "minecraft:planks"
+    }
+  },
+  "pattern": [
+    " l ",
+    "lcl",
+    "slw"
+  ],
+  "result": {
+    "components": {
+      "buildersbag:bag_type": "buildersbag:tier_one"
+    },
+    "count": 1,
+    "id": "buildersbag:bag"
+  }
+}

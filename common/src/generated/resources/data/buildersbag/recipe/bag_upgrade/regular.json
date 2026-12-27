@@ -1,0 +1,23 @@
+{
+  "type": "buildersbag:bag_upgrade",
+  "from": "buildersbag:tier_one",
+  "key": {
+    "b": {
+      "item": "buildersbag:bag"
+    },
+    "l": {
+      "tag": "c:leathers"
+    },
+    "s": {
+      "tag": "c:ingots/iron"
+    },
+    "w": {
+      "tag": "c:ingots/gold"
+    }
+  },
+  "pattern": [
+    " l ",
+    "lbl",
+    "slw"
+  ]
+}

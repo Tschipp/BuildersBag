@@ -1,0 +1,5 @@
+// No code, so one jar works on both loaders.
+plugins {
+    id 'multiloader-common'
+    id 'multiloader-publish'
+}

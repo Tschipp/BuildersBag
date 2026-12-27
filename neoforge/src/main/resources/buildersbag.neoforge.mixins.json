@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "tschipp.buildersbag.mixin.neoforge",
+  "plugin": "tschipp.buildersbag.mixin.CompatMixinPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "BuildingGadgetsMixin",
+    "NotEnoughWandsToolsMixin"
+  ],
+  "client": [
+    "NotEnoughWandsClientToolsMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

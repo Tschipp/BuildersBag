@@ -1,0 +1,9 @@
+{
+  "type": "buildersbag:chiselsandbits",
+  "icon": "chiselsandbits:chisel_diamond",
+  "requires_mod": "chiselsandbits",
+  "tool": {
+    "damages": 4096,
+    "items": "#buildersbag:bit_chisels"
+  }
+}

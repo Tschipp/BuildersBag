@@ -1,0 +1,70 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+        exclusiveContent {
+            forRepository {
+                maven {
+                    name = 'Fabric'
+                    url = uri('https://maven.fabricmc.net')
+                }
+            }
+            filter {
+                includeGroup('net.fabricmc')
+                includeGroup('net.fabricmc.unpick')
+                includeGroup('fabric-loom')
+            }
+        }
+        exclusiveContent {
+            forRepository {
+                maven {
+                    name = 'Sponge'
+                    url = uri('https://repo.spongepowered.org/repository/maven-public')
+                }
+            }
+            filter {
+                includeGroupAndSubgroups("org.spongepowered")
+            }
+        }
+        exclusiveContent {
+            forRepository {
+                maven {
+                    name = 'Forge'
+                    url = uri('https://maven.minecraftforge.net')
+                }
+            }
+            filter {
+                includeGroupAndSubgroups('net.minecraftforge')
+            }
+        }
+    }
+}
+
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '0.8.0'
+}
+
+// IDEA may complain if this isn't the folder's name (IDEA-317606).
+rootProject.name = 'BuildersBag'
+include('common')
+include('fabric')
+include('neoforge')
+
+include('addons:furnace:common')
+include('addons:furnace:fabric')
+include('addons:furnace:neoforge')
+include('addons:projecte:neoforge')
+include('addons:shulkerbox')
+
+// Gradle doesn't pass an add-on's gradle.properties on to the projects inside its folder.
+gradle.beforeProject { project ->
+    def shared = new File(project.projectDir.parentFile, 'gradle.properties')
+    if (project.path.count(':') > 2 && shared.exists()) {
+        def values = new Properties()
+        shared.withInputStream { values.load(it) }
+        values.each { key, value ->
+            if (key in ['version', 'group', 'description']) project."$key" = value
+            else project.ext[key] = value
+        }
+    }
+}

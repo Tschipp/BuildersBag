@@ -1,0 +1,26 @@
+{
+  "type": "buildersbag:bag_upgrade",
+  "from": "buildersbag:tier_two",
+  "key": {
+    "b": {
+      "item": "buildersbag:bag"
+    },
+    "d": {
+      "tag": "c:gems/diamond"
+    },
+    "l": {
+      "tag": "c:leathers"
+    },
+    "s": {
+      "tag": "c:storage_blocks/iron"
+    },
+    "w": {
+      "tag": "c:storage_blocks/gold"
+    }
+  },
+  "pattern": [
+    " d ",
+    "lbl",
+    "slw"
+  ]
+}

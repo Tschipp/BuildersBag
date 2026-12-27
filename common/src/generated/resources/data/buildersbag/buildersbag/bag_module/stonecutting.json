@@ -1,0 +1,7 @@
+{
+  "type": "buildersbag:recipe_transform",
+  "icon": "minecraft:stonecutter",
+  "max_depth": 4,
+  "priority": "high",
+  "recipe_type": "minecraft:stonecutting"
+}

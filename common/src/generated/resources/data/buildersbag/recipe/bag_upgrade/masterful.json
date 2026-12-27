@@ -1,0 +1,29 @@
+{
+  "type": "buildersbag:bag_upgrade",
+  "from": "buildersbag:tier_three",
+  "key": {
+    "b": {
+      "item": "buildersbag:bag"
+    },
+    "c": {
+      "tag": "c:chests/wooden"
+    },
+    "d": {
+      "item": "minecraft:crafting_table"
+    },
+    "l": {
+      "tag": "c:leathers"
+    },
+    "s": {
+      "item": "minecraft:prismarine_shard"
+    },
+    "w": {
+      "tag": "c:ender_pearls"
+    }
+  },
+  "pattern": [
+    " d ",
+    "lbl",
+    "scw"
+  ]
+}

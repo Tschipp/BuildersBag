@@ -1,0 +1,21 @@
+// ProjectE is only on NeoForge, so there's no common project.
+plugins {
+    id 'multiloader-common'
+    id 'multiloader-publish'
+    id 'net.neoforged.moddev'
+}
+
+neoForge {
+    version = neoforge_version
+    parchment {
+        minecraftVersion = parchment_minecraft
+        mappingsVersion = parchment_version
+    }
+}
+
+dependencies {
+    compileOnly(project(':neoforge')) {
+        capabilities { requireCapability 'tschipp.buildersbag:buildersbag' }
+    }
+    compileOnly "curse.maven:projecte-226410:${projecte_file_id}"
+}

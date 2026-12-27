@@ -5,6 +5,7 @@ bin
 .metadata
 .classpath
 .project
+.factorypath
 
 # idea
 out
@@ -16,9 +17,21 @@ out
 # gradle
 build
 .gradle
+buildSrc/build
+buildSrc/.gradle
+
+# loom / moddev
+runs
+run
+*/run
+*/runs
+*/logs
+fabric/src/generated
+neoforge/src/generated
+
+# datagen cache
+common/src/generated/resources/.cache
 
 # other
 eclipse
-run
-/.apt_generated_tests/
 /Jonas Blank/

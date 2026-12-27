@@ -1,0 +1,6 @@
+{
+  "type": "buildersbag:recipe_transform",
+  "icon": "minecraft:crafting_table",
+  "priority": "low",
+  "recipe_type": "minecraft:crafting"
+}

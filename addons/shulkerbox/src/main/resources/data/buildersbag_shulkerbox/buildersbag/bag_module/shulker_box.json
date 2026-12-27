@@ -1,0 +1,7 @@
+{
+  "type": "buildersbag:material_expansion",
+  "icon": "minecraft:shulker_box",
+  "tool": {
+    "items": "#buildersbag_shulkerbox:shulker_boxes"
+  }
+}
